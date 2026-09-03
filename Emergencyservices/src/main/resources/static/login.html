@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign in — Care Circle</title>
+  <link rel="stylesheet" href="/css/care-circle.css" />
+</head>
+<body class="cc-auth-page">
+  <main class="cc-auth-card">
+    <div class="cc-auth-icon" aria-hidden="true">🔒</div>
+    <h1>Welcome Back</h1>
+    <p class="cc-auth-sub">Sign in to your Care Circle account</p>
+
+    <div id="login-alert" class="cc-alert cc-alert-error" style="display:none" role="alert"></div>
+
+    <form id="login-form" class="cc-form">
+      <label for="email">Email Address *</label>
+      <input id="email" name="email" type="email" autocomplete="username" required />
+
+      <label for="password">Password *</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required />
+
+      <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+    </form>
+
+    <p style="text-align:center;margin:1rem 0 0;font-size:0.9rem;color:var(--slate-600)">
+      Don&apos;t have an account?
+    </p>
+    <a href="/register-patient.html" class="btn btn-ghost btn-block" style="text-align:center;display:block">Create a patient account</a>
+
+    <div class="cc-divider">OR</div>
+    <p style="text-align:center;margin:0 0 0.75rem;font-weight:600;color:var(--slate-600)">Register as Service Provider</p>
+    <div class="cc-provider-btns">
+      <a href="/register-hospital.html" class="btn btn-ghost" style="border-color:var(--emerald);color:var(--emerald)">➕ Register Hospital</a>
+      <a href="/register-ambulance.html" class="btn btn-ghost" style="border-color:var(--orange);color:var(--orange)">🚑 Register Ambulance</a>
+    </div>
+
+    <p class="cc-demo-hint">Demo: demo@carecircle.com / password123</p>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script>
+    document.getElementById('login-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const alertEl = document.getElementById('login-alert');
+      alertEl.style.display = 'none';
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      try {
+        const data = await CC_AUTH.login(email, password);
+        CC_AUTH.redirectByRole(data.role);
+      } catch (err) {
+        alertEl.textContent = err.message || 'Login failed';
+        alertEl.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>

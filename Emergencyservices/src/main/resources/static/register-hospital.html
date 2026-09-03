@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hospital Registration — Care Circle</title>
+  <link rel="stylesheet" href="/css/care-circle.css" />
+</head>
+<body class="cc-reg-page">
+  <div class="cc-reg-card">
+    <div class="cc-reg-header">
+      <div class="cc-reg-icon hospital" aria-hidden="true">✚</div>
+      <h1 style="margin:0;font-size:1.35rem">Hospital Registration</h1>
+      <p style="margin:0.35rem 0 0;color:var(--slate-600);font-size:0.9rem">Register your hospital to provide emergency services</p>
+    </div>
+
+    <div class="cc-stepper">
+      <div class="cc-step active" data-step="1"><div class="cc-step-circle">1</div>Basic Info</div>
+      <div class="cc-step" data-step="2"><div class="cc-step-circle">2</div>Contact &amp; Location</div>
+      <div class="cc-step" data-step="3"><div class="cc-step-circle">3</div>Services</div>
+    </div>
+
+    <div id="reg-alert" class="cc-alert cc-alert-error" style="display:none"></div>
+
+    <form id="reg-form" class="cc-form cc-step-panels">
+      <div class="panel active" data-panel="1">
+        <label>Hospital Name *</label>
+        <input name="hospitalName" required />
+        <label>Hospital Type *</label>
+        <select name="hospitalType" required>
+          <option value="">Select</option>
+          <option>General</option>
+          <option>Trauma</option>
+          <option>Teaching</option>
+          <option>Specialty</option>
+        </select>
+        <label>Email *</label>
+        <input name="email" type="email" required />
+        <label>Password *</label>
+        <input name="password" type="password" required minlength="6" />
+        <label>Confirm Password *</label>
+        <input name="confirmPassword" type="password" required minlength="6" />
+      </div>
+      <div class="panel" data-panel="2">
+        <div class="cc-form-row-2">
+          <div><label>Phone *</label><input name="phone" required /></div>
+          <div><label>Emergency Phone *</label><input name="emergencyPhone" required /></div>
+        </div>
+        <label>Website (optional)</label>
+        <input name="website" type="text" placeholder="https://example.com" />
+        <label>Street Address *</label>
+        <input name="streetAddress" required />
+        <div class="cc-form-row-3">
+          <div><label>City *</label><input name="city" required /></div>
+          <div><label>State *</label><input name="state" required /></div>
+          <div><label>ZIP *</label><input name="zipCode" required /></div>
+        </div>
+        <div class="cc-form-row-2">
+          <div><label>Total Beds *</label><input name="totalBeds" type="number" min="0" value="0" required /></div>
+          <div><label>Occupied Beds *</label><input name="occupiedBeds" type="number" min="0" value="0" required /></div>
+        </div>
+      </div>
+      <div class="panel" data-panel="3">
+        <h3 style="margin-top:0;font-size:1rem">Emergency Services</h3>
+        <div class="cc-checkbox-grid">
+          <label><input type="checkbox" name="svc" value="Trauma Center" /> Trauma Center</label>
+          <label><input type="checkbox" name="svc" value="Stroke Center" /> Stroke Center</label>
+          <label><input type="checkbox" name="svc" value="Cardiac Center" /> Cardiac Center</label>
+          <label><input type="checkbox" name="svc" value="Burn Unit" /> Burn Unit</label>
+          <label><input type="checkbox" name="svc" value="Pediatric Emergency" /> Pediatric Emergency</label>
+        </div>
+        <div class="cc-dashed">
+          <strong>Medical Specialties</strong>
+          <div class="cc-tag-input">
+            <input type="text" id="spec-inp" placeholder="Specialty" />
+            <button type="button" class="btn btn-primary" id="spec-add">+</button>
+          </div>
+          <div class="cc-tag-list" id="spec-list"></div>
+        </div>
+        <div class="cc-dashed">
+          <strong>Insurance Providers</strong>
+          <div class="cc-tag-input">
+            <input type="text" id="ins-inp" placeholder="Provider" />
+            <button type="button" class="btn btn-primary" id="ins-add">+</button>
+          </div>
+          <div class="cc-tag-list" id="ins-list"></div>
+        </div>
+      </div>
+    </form>
+
+    <div class="cc-reg-footer">
+      <button type="button" class="btn btn-ghost" id="btn-back">Back</button>
+      <button type="button" class="btn btn-emerald" id="btn-next">Next</button>
+    </div>
+    <p class="footer-link-center">Already have an account? <a href="/login.html">Login here</a></p>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script>
+    let step = 1;
+    const specialties = [];
+    const insurance = [];
+    const steps = document.querySelectorAll('.cc-step');
+    const panels = document.querySelectorAll('.panel');
+
+    function showStep(n) {
+      step = n;
+      steps.forEach((s) => {
+        const sn = +s.dataset.step;
+        s.classList.toggle('active', sn === n);
+        s.classList.toggle('done', sn < n);
+      });
+      panels.forEach((p) => p.classList.toggle('active', +p.dataset.panel === n));
+      document.getElementById('btn-next').textContent = n === 3 ? 'Create Hospital Account' : 'Next';
+    }
+
+    function validatePanel(n) {
+      const form = document.getElementById('reg-form');
+      const fields = form.querySelectorAll('.panel[data-panel="' + n + '"] input:required, .panel[data-panel="' + n + '"] select:required');
+      for (const el of fields) {
+        if (el.type === 'checkbox') continue;
+        if (!el.checkValidity()) {
+          el.reportValidity();
+          return false;
+        }
+      }
+      const sel = form.querySelector('.panel[data-panel="' + n + '"] select:required');
+      if (sel && !sel.value) {
+        sel.reportValidity();
+        return false;
+      }
+      return true;
+    }
+
+    document.getElementById('btn-back').onclick = () => step > 1 && showStep(step - 1);
+    document.getElementById('btn-next').onclick = async () => {
+      const alertEl = document.getElementById('reg-alert');
+      alertEl.style.display = 'none';
+      if (step < 3) {
+        if (!validatePanel(step)) return;
+        const pwd = document.querySelector('[name=password]').value;
+        const cp = document.querySelector('[name=confirmPassword]').value;
+        if (step === 1 && pwd !== cp) {
+          alertEl.textContent = 'Passwords do not match';
+          alertEl.style.display = 'block';
+          return;
+        }
+        showStep(step + 1);
+        return;
+      }
+      if (!validatePanel(1) || !validatePanel(2)) return;
+      const pwd = document.querySelector('[name=password]').value;
+      const cp = document.querySelector('[name=confirmPassword]').value;
+      if (pwd !== cp) {
+        alertEl.textContent = 'Passwords do not match';
+        alertEl.style.display = 'block';
+        return;
+      }
+      const form = document.getElementById('reg-form');
+      const fd = new FormData(form);
+      const services = Array.from(form.querySelectorAll('input[name="svc"]:checked')).map((x) => x.value);
+      const payload = {
+        hospitalName: fd.get('hospitalName'),
+        hospitalType: fd.get('hospitalType'),
+        email: fd.get('email'),
+        password: fd.get('password'),
+        confirmPassword: fd.get('confirmPassword'),
+        phone: fd.get('phone'),
+        emergencyPhone: fd.get('emergencyPhone'),
+        website: fd.get('website') || null,
+        streetAddress: fd.get('streetAddress'),
+        city: fd.get('city'),
+        state: fd.get('state'),
+        zipCode: fd.get('zipCode'),
+        totalBeds: Number(fd.get('totalBeds')),
+        occupiedBeds: Number(fd.get('occupiedBeds')),
+        emergencyServices: services,
+        specialties,
+        insuranceProviders: insurance,
+      };
+      try {
+        await CC_API.request('/api/auth/register/hospital', { method: 'POST', body: JSON.stringify(payload) });
+        await CC_AUTH.login(payload.email, payload.password);
+        CC_AUTH.redirectByRole('HOSPITAL');
+      } catch (e) {
+        alertEl.textContent = e.message;
+        alertEl.style.display = 'block';
+      }
+    };
+
+    function wireTag(btnId, inpId, listId, arr) {
+      document.getElementById(btnId).onclick = () => {
+        const inp = document.getElementById(inpId);
+        const v = inp.value.trim();
+        if (!v) return;
+        arr.push(v);
+        inp.value = '';
+        const wrap = document.getElementById(listId);
+        const span = document.createElement('span');
+        span.className = 'cc-tag';
+        span.textContent = v;
+        wrap.appendChild(span);
+      };
+    }
+    wireTag('spec-add', 'spec-inp', 'spec-list', specialties);
+    wireTag('ins-add', 'ins-inp', 'ins-list', insurance);
+    showStep(1);
+  </script>
+</body>
+</html>

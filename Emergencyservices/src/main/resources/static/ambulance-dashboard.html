@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ambulance Dashboard — Care Circle</title>
+  <link rel="stylesheet" href="/css/care-circle.css" />
+</head>
+<body>
+  <div class="cc-dash">
+    <aside class="cc-sidebar">
+      <div class="cc-sidebar-title">Dispatch</div>
+      <a class="active" href="/ambulance-dashboard.html#list">Requests</a>
+      <a href="/index.html">Home</a>
+      <button type="button" class="logout" id="logout">Logout</button>
+    </aside>
+    <main class="cc-dash-main" id="list">
+      <div class="cc-dash-top">
+        <h1>Incoming SOS Requests</h1>
+        <p>Accept a request to assign the nearest available ambulance and hospital.</p>
+      </div>
+      <div id="err" class="cc-alert cc-alert-error" style="display:none"></div>
+      <button type="button" class="btn btn-primary" id="refresh" style="margin-bottom:1rem">Refresh</button>
+      <div class="cc-request-list" id="list-root"></div>
+    </main>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script>
+    (function () {
+      const u = CC_API.getUser();
+      const t = CC_API.getToken();
+      if (!t || !u) {
+        window.location.href = '/login.html';
+        return;
+      }
+      if ((u.role || '').toUpperCase() !== 'AMBULANCE') {
+        CC_AUTH.redirectByRole(u.role);
+        return;
+      }
+
+      document.getElementById('logout').onclick = () => CC_AUTH.logout();
+
+      const err = document.getElementById('err');
+      function showErr(m) {
+        err.style.display = m ? 'block' : 'none';
+        err.textContent = m || '';
+      }
+
+      async function load() {
+        showErr('');
+        try {
+          const items = await CC_API.request('/api/ambulance/requests');
+          const root = document.getElementById('list-root');
+          root.innerHTML = '';
+          if (!items.length) {
+            root.innerHTML = '<div class="cc-card"><p class="cc-request-meta">No pending requests.</p></div>';
+            return;
+          }
+          items.forEach((r) => {
+            const div = document.createElement('div');
+            div.className = 'cc-request-item';
+            div.innerHTML =
+              '<div><span class="cc-badge">Pending</span> <strong>#' +
+              r.id +
+              '</strong><div class="cc-request-meta">Lat ' +
+              r.latitude +
+              ', Lon ' +
+              r.longitude +
+              '</div></div>';
+            const btn = document.createElement('button');
+            btn.className = 'btn btn-orange';
+            btn.textContent = 'Accept';
+            btn.onclick = async () => {
+              btn.disabled = true;
+              try {
+                await CC_API.request('/api/ambulance/accept/' + r.id, { method: 'POST' });
+                await load();
+              } catch (e) {
+                showErr(e.message);
+                btn.disabled = false;
+              }
+            };
+            div.appendChild(btn);
+            root.appendChild(div);
+          });
+        } catch (e) {
+          showErr(e.message);
+        }
+      }
+
+      document.getElementById('refresh').onclick = load;
+      load();
+    })();
+  </script>
+</body>
+</html>

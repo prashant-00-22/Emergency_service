@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hospital Dashboard — Care Circle</title>
+  <link rel="stylesheet" href="/css/care-circle.css" />
+</head>
+<body>
+  <div class="cc-dash">
+    <aside class="cc-sidebar">
+      <div class="cc-sidebar-title">Hospital</div>
+      <a class="active" href="/hospital-dashboard.html#beds">Beds</a>
+      <a href="/hospital-dashboard.html#incoming">Incoming</a>
+      <a href="/index.html">Home</a>
+      <button type="button" class="logout" id="logout">Logout</button>
+    </aside>
+    <main class="cc-dash-main">
+      <div class="cc-dash-top">
+        <h1>Hospital operations</h1>
+        <p>Update capacity and review patients routed to your facility.</p>
+      </div>
+
+      <div id="err" class="cc-alert cc-alert-error" style="display:none"></div>
+
+      <div class="cc-card" id="beds">
+        <h2>Update bed availability</h2>
+        <form id="bed-form" class="cc-form" style="max-width:320px">
+          <label for="beds">Available beds *</label>
+          <input id="beds" name="availableBeds" type="number" min="0" required />
+          <button type="submit" class="btn btn-emerald">Update beds</button>
+        </form>
+        <div id="bed-msg" class="cc-alert" style="display:none;margin-top:0.75rem;background:#ecfdf5;border:1px solid #6ee7b7;color:#047857"></div>
+      </div>
+
+      <div class="cc-card" id="incoming">
+        <h2>Incoming patients</h2>
+        <button type="button" class="btn btn-primary" id="load-incoming">Reload</button>
+        <div id="incoming-root" style="margin-top:1rem"></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script>
+    (function () {
+      const u = CC_API.getUser();
+      const t = CC_API.getToken();
+      if (!t || !u) {
+        window.location.href = '/login.html';
+        return;
+      }
+      if ((u.role || '').toUpperCase() !== 'HOSPITAL') {
+        CC_AUTH.redirectByRole(u.role);
+        return;
+      }
+
+      document.getElementById('logout').onclick = () => CC_AUTH.logout();
+
+      const err = document.getElementById('err');
+      function showErr(m) {
+        err.style.display = m ? 'block' : 'none';
+        err.textContent = m || '';
+      }
+
+      document.getElementById('bed-form').onsubmit = async (e) => {
+        e.preventDefault();
+        showErr('');
+        const v = Number(document.getElementById('beds').value);
+        try {
+          const data = await CC_API.request('/api/hospital/updateBeds', {
+            method: 'POST',
+            body: JSON.stringify({ availableBeds: v }),
+          });
+          const m = document.getElementById('bed-msg');
+          m.style.display = 'block';
+          m.textContent = 'Saved. Available beds: ' + data.availableBeds;
+          renderIncoming(data.incomingPatients || []);
+        } catch (e) {
+          showErr(e.message);
+        }
+      };
+
+      function renderIncoming(list) {
+        const root = document.getElementById('incoming-root');
+        if (!list.length) {
+          root.innerHTML = '<p class="cc-request-meta">No active assignments.</p>';
+          return;
+        }
+        root.innerHTML = list
+          .map(
+            (p) =>
+              '<div class="cc-request-item"><div><strong>Request #' +
+              p.requestId +
+              '</strong><div class="cc-request-meta">Ambulance ' +
+              (p.ambulanceId ?? '—') +
+              ' · ' +
+              (p.status || '') +
+              '</div></div><span class="cc-badge ok">' +
+              p.latitude.toFixed(4) +
+              ', ' +
+              p.longitude.toFixed(4) +
+              '</span></div>'
+          )
+          .join('');
+      }
+
+      document.getElementById('load-incoming').onclick = async () => {
+        showErr('');
+        try {
+          const data = await CC_API.request('/api/hospital/incoming');
+          renderIncoming(data.incomingPatients || []);
+        } catch (e) {
+          showErr(e.message);
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

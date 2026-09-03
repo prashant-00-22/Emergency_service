@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Patient Registration — Care Circle</title>
+  <link rel="stylesheet" href="/css/care-circle.css" />
+</head>
+<body class="cc-reg-page">
+  <div class="cc-reg-card">
+    <div class="cc-reg-header">
+      <div class="cc-reg-icon patient" aria-hidden="true">➕</div>
+      <h1 style="margin:0;font-size:1.35rem">Care Circle Registration</h1>
+      <p style="margin:0.35rem 0 0;color:var(--slate-600);font-size:0.9rem">Create your emergency profile</p>
+    </div>
+
+    <div class="cc-stepper">
+      <div class="cc-step active" data-step="1"><div class="cc-step-circle">1</div>Basic Info</div>
+      <div class="cc-step" data-step="2"><div class="cc-step-circle">2</div>Medical</div>
+      <div class="cc-step" data-step="3"><div class="cc-step-circle">3</div>Emergency</div>
+    </div>
+
+    <div id="reg-alert" class="cc-alert cc-alert-error" style="display:none"></div>
+
+    <form id="reg-form" class="cc-form cc-step-panels">
+      <div class="panel active" data-panel="1">
+        <div class="cc-form-row-2">
+          <div>
+            <label>First Name *</label>
+            <input name="firstName" required />
+          </div>
+          <div>
+            <label>Last Name *</label>
+            <input name="lastName" required />
+          </div>
+        </div>
+        <label>Email *</label>
+        <input name="email" type="email" required />
+        <label>Phone *</label>
+        <input name="phone" required />
+      </div>
+      <div class="panel" data-panel="2">
+        <label>Date of Birth *</label>
+        <input name="dateOfBirth" type="date" required />
+        <label>Blood Type *</label>
+        <select name="bloodType" required>
+          <option value="">Select</option>
+          <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+          <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+        </select>
+        <label>Password *</label>
+        <input name="password" type="password" required minlength="6" />
+        <label>Confirm Password *</label>
+        <input name="confirmPassword" type="password" required minlength="6" />
+      </div>
+      <div class="panel" data-panel="3">
+        <p style="font-size:0.9rem;color:var(--slate-600)">Optional: add emergency contacts as tags.</p>
+        <div class="cc-dashed">
+          <div class="cc-tag-input">
+            <input type="text" id="contact-input" placeholder="Name (relation)" />
+            <button type="button" class="btn btn-primary" id="add-contact">+</button>
+          </div>
+          <div class="cc-tag-list" id="contact-tags"></div>
+        </div>
+      </div>
+    </form>
+
+    <div class="cc-reg-footer">
+      <button type="button" class="btn btn-ghost" id="btn-back">Back</button>
+      <button type="button" class="btn btn-primary" id="btn-next">Next</button>
+    </div>
+    <p class="footer-link-center">Already have an account? <a href="/login.html">Login here</a></p>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script>
+    let step = 1;
+    const contacts = [];
+    const steps = document.querySelectorAll('.cc-step');
+    const panels = document.querySelectorAll('.panel');
+
+    function showStep(n) {
+      step = n;
+      steps.forEach((s) => {
+        const sn = +s.dataset.step;
+        s.classList.toggle('active', sn === n);
+        s.classList.toggle('done', sn < n);
+      });
+      panels.forEach((p) => p.classList.toggle('active', +p.dataset.panel === n));
+      document.getElementById('btn-next').textContent = n === 3 ? 'Create Account' : 'Next';
+    }
+
+    document.getElementById('btn-back').onclick = () => step > 1 && showStep(step - 1);
+    function validatePanel(n) {
+      const form = document.getElementById('reg-form');
+      const fields = form.querySelectorAll('.panel[data-panel="' + n + '"] input, .panel[data-panel="' + n + '"] select');
+      for (const el of fields) {
+        if (!el.checkValidity()) {
+          el.reportValidity();
+          return false;
+        }
+      }
+      return true;
+    }
+
+    document.getElementById('btn-next').onclick = async () => {
+      const form = document.getElementById('reg-form');
+      const alertEl = document.getElementById('reg-alert');
+      alertEl.style.display = 'none';
+      if (step < 3) {
+        if (!validatePanel(step)) return;
+        showStep(step + 1);
+        return;
+      }
+      if (!validatePanel(1) || !validatePanel(2)) {
+        showStep(1);
+        validatePanel(1);
+        return;
+      }
+      const fd = new FormData(form);
+      const payload = {
+        firstName: fd.get('firstName'),
+        lastName: fd.get('lastName'),
+        email: fd.get('email'),
+        phone: fd.get('phone'),
+        dateOfBirth: fd.get('dateOfBirth'),
+        bloodType: fd.get('bloodType'),
+        password: fd.get('password'),
+        confirmPassword: fd.get('confirmPassword'),
+      };
+      try {
+        await CC_API.request('/api/auth/register/patient', { method: 'POST', body: JSON.stringify(payload) });
+        await CC_AUTH.login(payload.email, payload.password);
+        CC_AUTH.redirectByRole('PATIENT');
+      } catch (e) {
+        alertEl.textContent = e.message;
+        alertEl.style.display = 'block';
+      }
+    };
+
+    document.getElementById('add-contact').onclick = () => {
+      const inp = document.getElementById('contact-input');
+      const v = inp.value.trim();
+      if (!v) return;
+      contacts.push(v);
+      inp.value = '';
+      const wrap = document.getElementById('contact-tags');
+      const span = document.createElement('span');
+      span.className = 'cc-tag';
+      span.textContent = v;
+      wrap.appendChild(span);
+    };
+    showStep(1);
+  </script>
+</body>
+</html>

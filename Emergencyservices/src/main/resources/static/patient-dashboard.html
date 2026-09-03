@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Emergency SOS — Care Circle</title>
+  <link rel="stylesheet" href="/css/care-circle.css" />
+</head>
+<body>
+  <nav class="cc-nav">
+    <div class="cc-nav-brand"><span>🚑</span> Care Circle — Patient</div>
+    <div class="cc-nav-links">
+      <a href="/patient-dashboard.html">SOS</a>
+      <a href="/index.html">Home</a>
+    </div>
+    <div class="cc-nav-actions">
+      <button type="button" class="btn btn-outline-light" id="logout">Logout</button>
+    </div>
+  </nav>
+
+  <div class="cc-dash" style="grid-template-columns:1fr">
+    <main class="cc-dash-main" style="max-width:640px;margin:0 auto">
+      <div class="cc-dash-top" style="text-align:center">
+        <h1 style="color:var(--red)">Emergency SOS</h1>
+        <p>Help is on the way. Stay calm and follow instructions.</p>
+      </div>
+
+      <div id="err" class="cc-alert cc-alert-error" style="display:none"></div>
+
+      <div class="cc-card" id="loc-card">
+        <h2>Your Location</h2>
+        <p id="loc-text" class="cc-request-meta">Tap refresh to capture GPS coordinates.</p>
+        <button type="button" class="btn btn-primary" id="btn-loc">Refresh location</button>
+      </div>
+
+      <div class="cc-card" style="text-align:center">
+        <button type="button" class="cc-sos-big" id="btn-sos" disabled>
+          <span style="font-size:3rem;line-height:1">⚠</span>
+          <span>TAP SOS</span>
+        </button>
+        <p class="cc-request-meta">Requires location. Backend must be running on this host (port 8081).</p>
+      </div>
+
+      <div class="cc-card" id="status-card" style="display:none">
+        <h2>Dispatch status</h2>
+        <p id="status-lines"></p>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script>
+    (function () {
+      const u = CC_API.getUser();
+      const t = CC_API.getToken();
+      if (!t || !u) {
+        window.location.href = '/login.html';
+        return;
+      }
+      if ((u.role || '').toUpperCase() !== 'PATIENT') {
+        CC_AUTH.redirectByRole(u.role);
+        return;
+      }
+
+      document.getElementById('logout').onclick = () => CC_AUTH.logout();
+
+      let lat = null,
+        lon = null;
+      let pollTimer = null;
+      let lastSosId = null;
+
+      function showErr(msg) {
+        const e = document.getElementById('err');
+        e.textContent = msg;
+        e.style.display = msg ? 'block' : 'none';
+      }
+
+      document.getElementById('btn-loc').onclick = () => {
+        showErr('');
+        if (!navigator.geolocation) {
+          showErr('Geolocation is not supported.');
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (p) => {
+            lat = p.coords.latitude;
+            lon = p.coords.longitude;
+            document.getElementById('loc-text').textContent =
+              'Latitude: ' + lat.toFixed(6) + ' · Longitude: ' + lon.toFixed(6);
+            document.getElementById('btn-sos').disabled = false;
+          },
+          () => showErr('Unable to read location. Allow permission in the browser.')
+        );
+      };
+
+      function renderStatus(data) {
+        const card = document.getElementById('status-card');
+        const lines = document.getElementById('status-lines');
+        if (!data) {
+          card.style.display = 'none';
+          return;
+        }
+        card.style.display = 'block';
+        let html = '<strong>Request ID:</strong> #' + data.id + '<br/>';
+        html += '<strong>Status:</strong> ' + data.status + '<br/>';
+        if (data.ambulanceId) html += '<strong>Ambulance ID:</strong> ' + data.ambulanceId + '<br/>';
+        if (data.hospitalId) html += '<strong>Hospital ID:</strong> ' + data.hospitalId + '<br/>';
+        lines.innerHTML = html;
+      }
+
+      async function poll() {
+        if (!lastSosId) return;
+        try {
+          const data = await CC_API.request('/api/sos/request/' + lastSosId, { method: 'GET' });
+          renderStatus(data);
+          if (data.status === 'ACCEPTED' && pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+          }
+        } catch (e) {
+          console.warn(e);
+        }
+      }
+
+      document.getElementById('btn-sos').onclick = async () => {
+        showErr('');
+        if (lat == null || lon == null) {
+          showErr('Location required.');
+          return;
+        }
+        try {
+          const data = await CC_API.request('/api/sos/request', {
+            method: 'POST',
+            body: JSON.stringify({ latitude: lat, longitude: lon }),
+          });
+          lastSosId = data.id;
+          renderStatus(data);
+          if (pollTimer) clearInterval(pollTimer);
+          pollTimer = setInterval(poll, 4000);
+        } catch (e) {
+          showErr(e.message || 'Network error — check backend on port 8081.');
+        }
+      };
+
+      document.getElementById('btn-loc').click();
+    })();
+  </script>
+</body>
+</html>

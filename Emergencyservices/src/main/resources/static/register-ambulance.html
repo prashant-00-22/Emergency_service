@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ambulance Registration — Care Circle</title>
+  <link rel="stylesheet" href="/css/care-circle.css" />
+</head>
+<body class="cc-reg-page">
+  <div class="cc-reg-card">
+    <div class="cc-reg-header">
+      <div class="cc-reg-icon ambulance" aria-hidden="true">🚑</div>
+      <h1 style="margin:0;font-size:1.35rem">Ambulance Driver Registration</h1>
+      <p style="margin:0.35rem 0 0;color:var(--slate-600);font-size:0.9rem">Register your ambulance service to provide emergency response</p>
+    </div>
+
+    <div class="cc-stepper">
+      <div class="cc-step active" data-step="1"><div class="cc-step-circle">1</div>Driver Info</div>
+      <div class="cc-step" data-step="2"><div class="cc-step-circle">2</div>Vehicle</div>
+      <div class="cc-step" data-step="3"><div class="cc-step-circle">3</div>Services</div>
+    </div>
+
+    <div id="reg-alert" class="cc-alert cc-alert-error" style="display:none"></div>
+
+    <form id="reg-form" class="cc-form cc-step-panels">
+      <div class="panel active" data-panel="1">
+        <div class="cc-form-row-2">
+          <div><label>First Name *</label><input name="firstName" required /></div>
+          <div><label>Last Name *</label><input name="lastName" required /></div>
+        </div>
+        <label>Email *</label>
+        <input name="email" type="email" required />
+        <label>Password *</label>
+        <input name="password" type="password" required minlength="6" />
+        <label>Confirm Password *</label>
+        <input name="confirmPassword" type="password" required minlength="6" />
+      </div>
+      <div class="panel" data-panel="2">
+        <div class="cc-form-row-2">
+          <div><label>Vehicle Number *</label><input name="vehicleNumber" required /></div>
+          <div>
+            <label>Vehicle Type *</label>
+            <select name="vehicleType" required>
+              <option value="">Select</option>
+              <option>BLS</option>
+              <option>ALS</option>
+              <option>Critical Care</option>
+            </select>
+          </div>
+        </div>
+        <div class="cc-form-row-2">
+          <div><label>Model *</label><input name="vehicleModel" required /></div>
+          <div><label>Year *</label><input name="year" required /></div>
+        </div>
+        <div class="cc-form-row-3">
+          <div><label>City *</label><input name="serviceCity" required /></div>
+          <div><label>State *</label><input name="serviceState" required /></div>
+          <div><label>ZIP *</label><input name="serviceZip" required /></div>
+        </div>
+        <div class="cc-form-row-2">
+          <div><label>Hours Start *</label><input name="hoursStart" type="time" value="00:00" required /></div>
+          <div><label>Hours End *</label><input name="hoursEnd" type="time" value="23:59" required /></div>
+        </div>
+      </div>
+      <div class="panel" data-panel="3">
+        <div class="cc-dashed">
+          <strong>Certifications</strong>
+          <div class="cc-tag-input">
+            <input type="text" id="cert-inp" placeholder="Certification" />
+            <button type="button" class="btn btn-primary" id="cert-add">+</button>
+          </div>
+          <div class="cc-tag-list" id="cert-list"></div>
+        </div>
+        <div class="cc-dashed">
+          <strong>Equipment</strong>
+          <div class="cc-tag-input">
+            <input type="text" id="eq-inp" placeholder="Equipment" />
+            <button type="button" class="btn btn-primary" id="eq-add">+</button>
+          </div>
+          <div class="cc-tag-list" id="eq-list"></div>
+        </div>
+        <div class="cc-dashed">
+          <strong>Capabilities</strong>
+          <div class="cc-tag-input">
+            <input type="text" id="cap-inp" placeholder="Capability" />
+            <button type="button" class="btn btn-primary" id="cap-add">+</button>
+          </div>
+          <div class="cc-tag-list" id="cap-list"></div>
+        </div>
+      </div>
+    </form>
+
+    <div class="cc-reg-footer">
+      <button type="button" class="btn btn-ghost" id="btn-back">Back</button>
+      <button type="button" class="btn btn-orange" id="btn-next">Next</button>
+    </div>
+    <p class="footer-link-center">Already have an account? <a href="/login.html">Login here</a></p>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script>
+    let step = 1;
+    const certs = [], equip = [], caps = [];
+    const steps = document.querySelectorAll('.cc-step');
+    const panels = document.querySelectorAll('.panel');
+
+    function showStep(n) {
+      step = n;
+      steps.forEach((s) => {
+        const sn = +s.dataset.step;
+        s.classList.toggle('active', sn === n);
+        s.classList.toggle('done', sn < n);
+      });
+      panels.forEach((p) => p.classList.toggle('active', +p.dataset.panel === n));
+      document.getElementById('btn-next').textContent = n === 3 ? 'Create Ambulance Account' : 'Next';
+    }
+
+    function validatePanel(n) {
+      const form = document.getElementById('reg-form');
+      const fields = form.querySelectorAll('.panel[data-panel="' + n + '"] input, .panel[data-panel="' + n + '"] select');
+      for (const el of fields) {
+        if (!el.checkValidity()) {
+          el.reportValidity();
+          return false;
+        }
+      }
+      return true;
+    }
+
+    document.getElementById('btn-back').onclick = () => step > 1 && showStep(step - 1);
+    document.getElementById('btn-next').onclick = async () => {
+      const alertEl = document.getElementById('reg-alert');
+      alertEl.style.display = 'none';
+      if (step < 3) {
+        if (!validatePanel(step)) return;
+        const pwd = document.querySelector('[name=password]').value;
+        const cp = document.querySelector('[name=confirmPassword]').value;
+        if (step === 1 && pwd !== cp) {
+          alertEl.textContent = 'Passwords do not match';
+          alertEl.style.display = 'block';
+          return;
+        }
+        showStep(step + 1);
+        return;
+      }
+      if (!validatePanel(1) || !validatePanel(2)) return;
+      const pwd = document.querySelector('[name=password]').value;
+      const cp = document.querySelector('[name=confirmPassword]').value;
+      if (pwd !== cp) {
+        alertEl.textContent = 'Passwords do not match';
+        alertEl.style.display = 'block';
+        return;
+      }
+      const form = document.getElementById('reg-form');
+      const fd = new FormData(form);
+      const payload = {
+        firstName: fd.get('firstName'),
+        lastName: fd.get('lastName'),
+        email: fd.get('email'),
+        password: fd.get('password'),
+        confirmPassword: fd.get('confirmPassword'),
+        vehicleNumber: fd.get('vehicleNumber'),
+        vehicleType: fd.get('vehicleType'),
+        vehicleModel: fd.get('vehicleModel'),
+        year: fd.get('year'),
+        serviceCity: fd.get('serviceCity'),
+        serviceState: fd.get('serviceState'),
+        serviceZip: fd.get('serviceZip'),
+        hoursStart: fd.get('hoursStart'),
+        hoursEnd: fd.get('hoursEnd'),
+        certifications: certs,
+        equipment: equip,
+        capabilities: caps,
+      };
+      try {
+        await CC_API.request('/api/auth/register/ambulance', { method: 'POST', body: JSON.stringify(payload) });
+        await CC_AUTH.login(payload.email, payload.password);
+        CC_AUTH.redirectByRole('AMBULANCE');
+      } catch (e) {
+        alertEl.textContent = e.message;
+        alertEl.style.display = 'block';
+      }
+    };
+
+    function wireTag(btnId, inpId, listId, arr) {
+      document.getElementById(btnId).onclick = () => {
+        const inp = document.getElementById(inpId);
+        const v = inp.value.trim();
+        if (!v) return;
+        arr.push(v);
+        inp.value = '';
+        const wrap = document.getElementById(listId);
+        const span = document.createElement('span');
+        span.className = 'cc-tag';
+        span.textContent = v;
+        wrap.appendChild(span);
+      };
+    }
+    wireTag('cert-add', 'cert-inp', 'cert-list', certs);
+    wireTag('eq-add', 'eq-inp', 'eq-list', equip);
+    wireTag('cap-add', 'cap-inp', 'cap-list', caps);
+    showStep(1);
+  </script>
+</body>
+</html>

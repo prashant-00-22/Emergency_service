@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Care Circle — Emergency Healthcare</title>
+  <link rel="stylesheet" href="/css/care-circle.css" />
+</head>
+<body>
+  <nav class="cc-nav">
+    <div class="cc-nav-brand">
+      <span aria-hidden="true">➕</span> Care Circle
+    </div>
+    <div class="cc-nav-links">
+      <a href="/index.html">Home</a>
+      <a href="/login.html">Login</a>
+      <a href="/register-patient.html">Register Patient</a>
+      <a href="/register-hospital.html">Register Hospital</a>
+      <a href="/register-ambulance.html">Register Ambulance</a>
+    </div>
+    <div class="cc-nav-actions">
+      <a class="btn btn-sos" href="/patient-dashboard.html">⚠ SOS</a>
+      <a class="btn btn-outline-light" href="/login.html">Sign in</a>
+    </div>
+  </nav>
+
+  <header class="cc-hero">
+    <h1>Welcome to Care Circle</h1>
+    <p>Advanced healthcare technology for emergency response, hospital coordination, and live dispatch.</p>
+    <div class="cc-hero-btns">
+      <a class="btn btn-emerald" href="/patient-dashboard.html">Emergency SOS</a>
+      <a class="btn btn-ghost" href="/register-patient.html">Get Started</a>
+    </div>
+  </header>
+
+  <h2 class="cc-section-title">Impact Statistics</h2>
+  <section class="cc-stats" id="stats-root">
+    <div class="cc-stat-card"><strong id="stat-uptime">—</strong><span>Uptime &amp; reliability</span></div>
+    <div class="cc-stat-card"><strong id="stat-response">—</strong><span>Avg. response (min)</span></div>
+    <div class="cc-stat-card"><strong id="stat-hospitals">—</strong><span>Partner hospitals</span></div>
+    <div class="cc-stat-card"><strong id="stat-ambulances">—</strong><span>Active ambulances</span></div>
+  </section>
+
+  <h2 class="cc-section-title">Our Services</h2>
+  <section class="cc-services">
+    <article class="cc-service-card">
+      <div class="cc-service-icon" style="background:#dbeafe">🏥</div>
+      <h3>Nearby Hospitals</h3>
+      <p class="muted" style="color:var(--slate-600);font-size:0.9rem;margin:0">Locate facilities and bed availability.</p>
+    </article>
+    <article class="cc-service-card">
+      <div class="cc-service-icon" style="background:#fee2e2">🚑</div>
+      <h3>Ambulance Booking</h3>
+      <p style="color:var(--slate-600);font-size:0.9rem;margin:0">Dispatch and accept emergency requests.</p>
+    </article>
+    <article class="cc-service-card">
+      <div class="cc-service-icon" style="background:#ffedd5">🔔</div>
+      <h3>Emergency Alerts</h3>
+      <p style="color:var(--slate-600);font-size:0.9rem;margin:0">Real-time SOS with GPS positioning.</p>
+    </article>
+    <article class="cc-service-card">
+      <div class="cc-service-icon" style="background:#d1fae5">📍</div>
+      <h3>Real-Time Tracking</h3>
+      <p style="color:var(--slate-600);font-size:0.9rem;margin:0">Monitor assignments from dashboard.</p>
+    </article>
+  </section>
+
+  <script src="/js/api.js"></script>
+  <script>
+    (async function () {
+      try {
+        const s = await CC_API.request('/api/public/stats');
+        document.getElementById('stat-uptime').textContent = s.uptimeLabel || '99.9%';
+        document.getElementById('stat-response').textContent = String(s.avgResponseMinutes ?? '3');
+        document.getElementById('stat-hospitals').textContent = String(s.partnerHospitals ?? '—');
+        document.getElementById('stat-ambulances').textContent = String(s.activeAmbulances ?? '—');
+      } catch (e) {
+        console.warn(e);
+      }
+    })();
+  </script>
+</body>
+</html>

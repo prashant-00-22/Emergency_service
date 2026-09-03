@@ -1,0 +1,1 @@
+# Emergency Care Circle\n\nProduction-level Emergency Healthcare Frontend (Vanilla JS + Bootstrap 5).\n\n## Quick Start\nOpen `frontend/index.html` in browser.\n\n## Structure\n- `frontend/`: Patient/Hospital/Ambulance UI\n- `admin/`: Admin dashboard\n\n## API\nConnects to `http://localhost:8080/api`\n

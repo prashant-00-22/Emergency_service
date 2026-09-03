@@ -1,0 +1,110 @@
+.App {
+  text-align: center;
+}
+
+.App-header {
+  background-color: #282c34;
+  padding: 20px;
+  color: white;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(10px + 2vmin);
+}
+
+.login-form {
+  background: white;
+  color: black;
+  padding: 30px;
+  border-radius: 10px;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+  max-width: 400px;
+  width: 90%;
+}
+
+.login-form div {
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.login-form label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: bold;
+}
+
+.login-form input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  box-sizing: border-box;
+  font-size: 16px;
+}
+
+.login-form button, .sos-btn, .logout-btn {
+  background-color: #ff4444;
+  color: white;
+  padding: 12px 30px;
+  border: none;
+  border-radius: 5px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.login-form button:hover, .sos-btn:hover, .logout-btn:hover {
+  background-color: #cc0000;
+}
+
+.logout-btn {
+  background-color: #666;
+  width: auto;
+  margin-bottom: 30px;
+}
+
+.logout-btn:hover {
+  background-color: #444;
+}
+
+.sos-section {
+  background: rgba(255,255,255,0.1);
+  padding: 30px;
+  border-radius: 10px;
+  margin: 20px 0;
+}
+
+.response {
+  background: rgba(0,255,0,0.2);
+  padding: 30px;
+  border-radius: 10px;
+  border: 2px solid #4CAF50;
+  margin-top: 20px;
+}
+
+.error {
+  color: #ff4444;
+  background: rgba(255,68,68,0.1);
+  padding: 15px;
+  border-radius: 5px;
+  border: 1px solid #ff4444;
+  margin-top: 20px;
+}
+
+h1 {
+  color: #ff6b6b;
+  margin-bottom: 30px;
+}
+
+h2 {
+  color: #4ecdc4;
+  margin-bottom: 15px;
+}
+
+h3 {
+  color: #4CAF50;
+}

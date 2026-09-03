@@ -1,0 +1,41 @@
+.request-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 8px 28px rgba(2, 6, 23, 0.04);
+}
+
+.request-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(120px, 1fr));
+  gap: 12px;
+}
+
+.request-card .label {
+  display: block;
+  color: #64748b;
+  font-size: 0.8rem;
+  margin-bottom: 3px;
+}
+
+.request-card strong {
+  color: #0f172a;
+}
+
+.request-action {
+  margin-top: 14px;
+  border: none;
+  background: #2563eb;
+  color: white;
+  border-radius: 10px;
+  padding: 9px 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.request-action:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
